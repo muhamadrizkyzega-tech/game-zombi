@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Dead Quarantine</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #07090a;
+    color: #eceff1;
+    font-family: 'Roboto Condensed', 'Segoe UI', sans-serif;
+  }
+  #glCanvas, #rainCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  #rainCanvas { pointer-events: none; z-index: 2; }
+
+  #damageVignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0;
+    background: radial-gradient(circle at center, transparent 42%, rgba(185, 10, 22, 0.88) 100%);
+    transition: opacity 0.08s linear;
+  }
+
+  /* Sniper Scope Full Overlay */
+  #scopeOverlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+    opacity: 0;
+    transition: opacity 0.12s ease;
+    background: radial-gradient(circle at center, rgba(20, 48, 30, 0.14) 0%, rgba(12, 26, 18, 0.25) 33%, rgba(0, 0, 0, 0.98) 38%, #000 100%);
+  }
+  #scopeOverlay.active { opacity: 1; }
+  .scope-h, .scope-v {
+    position: absolute;
+    background: rgba(5, 5, 5, 0.92);
+  }
+  .scope-h { left: 0; right: 0; top: 50%; height: 2px; transform: translateY(-1px); }
+  .scope-v { top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-1px); }
+  .scope-ring {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 72vmin; height: 72vmin;
+    transform: translate(-50%, -50%);
+    border: 3px solid rgba(15, 20, 18, 0.95);
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(46, 229, 139, 0.16) inset;
+  }
+  .scope-dot {
+    position: absolute;
+    left: 50%; top: 50%;
+    width: 6px; height: 6px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #ff2e43;
+    box-shadow: 0 0 6px #ff2e43;
+  }
+
+  /* Touch Aim Drag Area (Covers right-center background behind buttons) */
+  #aimPad {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 32%;
+    z-index: 8;
+  }
+
+  /* Dynamic Crosshair */
+  #crosshair {
+    position: fixed;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 7;
+    pointer-events: none;
+    --gap: 8px;
+  }
+  .ch-line {
+    position: absolute;
+    background: rgba(236, 239, 241, 0.88);
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+  }
+  .ch-t { width: 2px; height: 10px; left: -1px; bottom: var(--gap); }
+  .ch-b { width: 2px; height: 10px; left: -1px; top: var(--gap); }
+  .ch-l { height: 2px; width: 10px; top: -1px; right: var(--gap); }
+  .ch-r { height: 2px; width: 10px; top: -1px; left: var(--gap); }
+  .ch-c { width: 3px; height: 3px; left: -1.5px; top: -1.5px; background: #ff2e43; border-radius: 50%; }
+
+  #hitmarker {
+    position: fixed;
+    left: 50%; top: 50%;
+    width: 24px; height: 24px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    z-index: 7;
+    pointer-events: none;
+    opacity: 0;
+  }
+  #hitmarker.show { opacity: 1; }
+  #hitmarker::before, #hitmarker::after {
+    content: '';
+    position: absolute;
+    background: #eceff1;
+  }
+  #hitmarker.head::before, #hitmarker.head::after { background: #ff2e43; box-shadow: 0 0 6px #ff2e43; }
+  #hitmarker::before { left: 11px; top: 0; width: 2px; height: 24px; }
+  #hitmarker::after { top: 11px; left: 0; height: 2px; width: 24px; }
+
+  /* HUD Layer */
+  .hud-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 12;
+    pointer-events: none;
+    padding: 12px 18px;
+  }
+
+  /* Top Left: EKG & Mission Status */
+  .top-left {
+    position: absolute;
+    top: 12px; left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ekg-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(11, 14, 17, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-left: 3px solid #2ee58b;
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  #ekgCanvas { width: 116px; height: 34px; display: block; }
+  .ekg-meta { display: flex; flex-direction: column; min-width: 66px; }
+  #ekgStatus { font-size: 12px; font-weight: 800; letter-spacing: 1px; color: #2ee58b; }
+  #hpNum { font-size: 18px; font-weight: 900; font-family: monospace; color: #2ee58b; line-height: 1.05; }
+  .mission-pill {
+    background: rgba(11, 14, 17, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 11px;
+    letter-spacing: 0.7px;
+  }
+  #levelLabel { color: #9aa5b1; font-weight: 700; display: block; }
+  #remainLabel { color: #ff525f; font-weight: 800; font-size: 13px; }
+
+  /* Top Center: Boss Bar & Toasts */
+  .top-center {
+    position: absolute;
+    top: 12px; left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 320px;
+  }
+  #bossBarWrap {
+    width: 100%;
+    background: rgba(18, 6, 8, 0.88);
+    border: 1px solid rgba(255, 46, 67, 0.65);
+    border-radius: 6px;
+    padding: 5px 8px;
+    display: none;
+  }
+  #bossBarWrap.show { display: block; }
+  .boss-title {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: #ff4757;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+  .boss-track { width: 100%; height: 9px; background: #260d10; border-radius: 4px; overflow: hidden; }
+  #bossBarFill { width: 100%; height: 100%; background: linear-gradient(90deg, #b81122, #ff3848); transition: width 0.12s; }
+
+  #toastBox {
+    background: rgba(10, 12, 15, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.9px;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  #toastBox.show { opacity: 1; transform: translateY(0); }
+
+  /* Top Right: Auto-Fire Toggle & Pause */
+  .top-right {
+    position: absolute;
+    top: 12px; right: 16px;
+    display: flex;
+    gap: 8px;
+    pointer-events: auto;
+  }
+  .top-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    background: rgba(15, 19, 23, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 8px;
+    color: #eceff1;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+  }
+  #autoBadge.active {
+    border-color: #2ee58b;
+    color: #2ee58b;
+    background: rgba(14, 42, 28, 0.85);
+  }
+
+  /* Left Bottom: Virtual Analog Joystick */
+  #joyBase {
+    position: absolute;
+    left: 26px; bottom: 26px;
+    width: 122px; height: 122px;
+    border-radius: 50%;
+    background: rgba(20, 25, 30, 0.42);
+    border: 2px solid rgba(236, 239, 241, 0.24);
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #joyKnob {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, rgba(230, 236, 242, 0.78), rgba(110, 122, 134, 0.65));
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+  }
+
+  /* Bottom Center: Ammo & 5-Weapon Selector Bar */
+  .bottom-center {
+    position: absolute;
+    left: 50%; bottom: 12px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    pointer-events: auto;
+  }
+  .ammo-strip {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    background: rgba(10, 13, 16, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 8px;
+    padding: 4px 12px;
+    pointer-events: none;
+  }
+  #weaponName { font-size: 11px; font-weight: 800; color: #9aa5b1; letter-spacing: 0.9px; }
+  #ammoText { font-size: 17px; font-weight: 900; font-family: monospace; color: #eceff1; }
+
+  #weaponBar {
+    display: flex;
+    gap: 5px;
+  }
+  .w-slot {
+    min-width: 58px;
+    height: 44px;
+    background: rgba(14, 18, 22, 0.8);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 7px;
+    color: #9aa5b1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 6px;
+  }
+  .w-slot.active {
+    background: rgba(200, 30, 43, 0.34);
+    border-color: #e63946;
+    color: #ffffff;
+  }
+  .w-num { font-size: 10px; font-family: monospace; opacity: 0.78; }
+  .w-short { font-size: 10px; font-weight: 800; letter-spacing: 0.4px; }
+
+  /* Bottom Right: Tactical Combat Action Cluster */
+  .right-controls {
+    position: absolute;
+    right: 20px; bottom: 20px;
+    width: 174px; height: 158px;
+    pointer-events: none;
+  }
+  .act-btn {
+    position: absolute;
+    pointer-events: auto;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.28);
+    background: rgba(18, 22, 26, 0.76);
+    color: #eceff1;
+    font-weight: 900;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .act-btn:active { transform: scale(0.93); }
+  #btnFire {
+    right: 0; bottom: 6px;
+    width: 82px; height: 82px;
+    background: radial-gradient(circle, rgba(215, 28, 42, 0.9), rgba(128, 12, 22, 0.88));
+    border-color: #ff6b78;
+    font-size: 13px;
+    box-shadow: 0 0 18px rgba(215, 28, 42, 0.45);
+  }
+  #btnAds {
+    right: 92px; bottom: 52px;
+    width: 62px; height: 62px;
+  }
+  #btnAds.active {
+    background: rgba(46, 229, 139, 0.32);
+    border-color: #2ee58b;
+    color: #2ee58b;
+  }
+  #btnMelee {
+    right: 96px; bottom: -2px;
+    width: 56px; height: 56px;
+    background: rgba(98, 34, 24, 0.8);
+    border-color: rgba(245, 183, 49, 0.55);
+  }
+  #btnReload {
+    right: 12px; bottom: 98px;
+    width: 60px; height: 52px;
+    border-radius: 12px;
+    font-size: 10px;
+  }
+</style>
+</head>
+<body>
+  <canvas id="glCanvas"></canvas>
+  <canvas id="rainCanvas"></canvas>
+  <div id="damageVignette"></div>
+
+  <!-- Sniper Scope Zoom Overlay -->
+  <div id="scopeOverlay">
+    <div class="scope-h"></div>
+    <div class="scope-v"></div>
+    <div class="scope-ring"></div>
+    <div class="scope-dot"></div>
+  </div>
+
+  <!-- Dynamic Crosshair & Hitmarker -->
+  <div id="crosshair">
+    <div class="ch-line ch-t"></div>
+    <div class="ch-line ch-b"></div>
+    <div class="ch-line ch-l"></div>
+    <div class="ch-line ch-r"></div>
+    <div class="ch-line ch-c"></div>
+  </div>
+  <div id="hitmarker"></div>
+
+  <!-- Touch Drag Aim Zone -->
+  <div id="aimPad"></div>
+
+  <!-- Survival Horror HUD -->
+  <div class="hud-layer">
+    <div class="top-left">
+      <div class="ekg-card">
+        <canvas id="ekgCanvas" width="144" height="42"></canvas>
+        <div class="ekg-meta">
+          <span id="ekgStatus">AMAN</span>
+          <span id="hpNum">100%</span>
+        </div>
+      </div>
+      <div class="mission-pill">
+        <span id="levelLabel">TAHAP 1 • KORIDOR LAB</span>
+        <span id="remainLabel">ZOMBIE TERSISA: 12</span>
+      </div>
+    </div>
+
+    <div class="top-center">
+      <div id="bossBarWrap">
+        <div class="boss-title">BOS: TIRAN KARANTINA</div>
+        <div class="boss-track"><div id="bossBarFill"></div></div>
+      </div>
+      <div id="toastBox"></div>
+    </div>
+
+    <div class="top-right">
+      <button id="autoBadge" class="top-btn" type="button">AUTO: MATI</button>
+      <button id="btnPause" class="top-btn" type="button">JEDA</button>
+    </div>
+
+    <div id="joyBase"><div id="joyKnob"></div></div>
+
+    <div class="bottom-center">
+      <div class="ammo-strip">
+        <span id="weaponName">PISTOL 9MM</span>
+        <span id="ammoText">12 / 84</span>
+      </div>
+      <div id="weaponBar"></div>
+    </div>
+
+    <div class="right-controls">
+      <button id="btnReload" class="act-btn" type="button">ISI ULANG</button>
+      <button id="btnAds" class="act-btn" type="button">BIDIK</button>
+      <button id="btnMelee" class="act-btn" type="button">TEBAS</button>
+      <button id="btnFire" class="act-btn" type="button">TEMBAK</button>
+    </div>
+  </div>
+
+  <script src="engine.js"></script>
+  <script src="textures.js"></script>
+  <script src="audio.js"></script>
+  <script src="levels.js"></script>
+  <script src="hud.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

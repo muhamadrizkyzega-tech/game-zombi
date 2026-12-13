@@ -1,0 +1,57 @@
+<resources>
+    <string name="app_name">Dead Quarantine</string>
+    <string name="tagline_quarantine">PROTOKOL KARANTINA SEKTOR 7 • SURVIVAL HORROR 3D</string>
+    <string name="btn_start_mission">MULAI MISI</string>
+    <string name="btn_select_level">PILIH LEVEL</string>
+    <string name="btn_settings">PENGATURAN</string>
+    <string name="btn_back">KEMBALI</string>
+    <string name="btn_resume">LANJUTKAN</string>
+    <string name="btn_restart">ULANGI TAHAP</string>
+    <string name="btn_retry">COBA LAGI</string>
+    <string name="btn_next_level">LANJUT TAHAP BERIKUTNYA</string>
+    <string name="btn_main_menu">MENU UTAMA</string>
+    <string name="btn_deploy">TERJUN KE ZONA</string>
+
+    <string name="title_select_level">PILIH ZONA KARANTINA</string>
+    <string name="title_settings">PENGATURAN TAKTIS</string>
+    <string name="title_pause">MISI DIJEDA</string>
+    <string name="title_mission_clear">MISI SELESAI</string>
+    <string name="title_you_are_dead">ANDA TEWAS</string>
+    <string name="subtitle_you_are_dead">Infeksi telah menyebar. Zona karantina tetap terkunci.</string>
+    <string name="subtitle_mission_clear">Seluruh ancaman biologis di sektor ini berhasil dibersihkan.</string>
+    <string name="subtitle_all_clear">Tiran Karantina tumbang! Seluruh zona karantina berhasil diamankan.</string>
+
+    <string name="setting_graphics">Kualitas Grafis (Optimasi Mali-G57)</string>
+    <string name="graphics_low">Rendah</string>
+    <string name="graphics_medium">Sedang</string>
+    <string name="setting_difficulty">Tingkat Kesulitan</string>
+    <string name="diff_easy">Mudah</string>
+    <string name="diff_normal">Normal</string>
+    <string name="diff_hardcore">Hardcore</string>
+    <string name="setting_autofire">Tembak Otomatis (Auto-Fire)</string>
+    <string name="setting_autofire_desc">Menembak otomatis saat bidikan mengarah tepat ke zombie</string>
+    <string name="setting_sensitivity">Sensitivitas Kamera</string>
+    <string name="setting_volume">Volume Efek Suara</string>
+
+    <string name="stat_kills">Zombie Dieliminasi</string>
+    <string name="stat_headshots">Tembakan Kepala</string>
+    <string name="stat_accuracy">Akurasi</string>
+    <string name="stat_time">Waktu Bertahan</string>
+    <string name="badge_cleared">SELESAI</string>
+    <string name="badge_boss">TAHAP BOS</string>
+
+    <string name="level_1_name">Koridor Lab Terbengkalai</string>
+    <string name="level_1_desc">Lorong sempit bersekat pilar dan peti karantina dengan lampu darurat merah berkedip. Waspadai kepungan Zombie Pejalan.</string>
+    <string name="level_1_threat">Ancaman: Zombie Pejalan</string>
+
+    <string name="level_2_name">Jalanan Kota Berkabut</string>
+    <string name="level_2_desc">Jalanan luas tertutup kabut pekat di antara mobil rongsokan dan lampu jalan redup. Muncul Zombie Pelari cepat dan Penyembur.</string>
+    <string name="level_2_threat">Ancaman: Pelari &amp; Melata</string>
+
+    <string name="level_3_name">Halaman Karantina</string>
+    <string name="level_3_desc">Hujan gelap berkabut tebal disertai sambaran kilat. Bertahan dari gelombang campuran dan tumbangkan Bos Tiran Karantina.</string>
+    <string name="level_3_threat">Ancaman: Gelombang Campuran + Bos Tiran</string>
+
+    <string name="cd_title_backdrop">Latar koridor karantina gelap dengan sorot senter</string>
+    <string name="cd_level_thumbnail">Pratinjau suasana zona karantina</string>
+</resources>

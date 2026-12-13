@@ -1,0 +1,6 @@
+{
+  "name": "Dead Quarantine",
+  "description": "Game FPS Survival Horror Zombie 3D luring bertema karantina dengan 5 senjata gratis, 3 tahap progresif, dan optimasi khusus Android 15.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
